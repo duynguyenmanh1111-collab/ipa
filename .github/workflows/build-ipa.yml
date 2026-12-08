@@ -1,12 +1,7 @@
-
 name: Build unsigned IPA
 
 on:
-  workflow_dispatch:
-  push:
-    branches:
-      - main
-      - master
+  workflow_dispatch: {}
 
 jobs:
   build:
@@ -16,7 +11,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Build IPA
+      - name: Build archive
         run: |
           mkdir -p build
           xcodebuild clean archive \
