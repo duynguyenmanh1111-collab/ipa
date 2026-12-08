@@ -1,0 +1,46 @@
+name: Build Moment Gold unsigned IPA
+
+on:
+  workflow_dispatch:
+    inputs:
+      app_display_name:
+        description: "Tên hiển thị dưới icon trên iPhone"
+        required: true
+        default: "Moment Gold"
+        type: string
+
+jobs:
+  build:
+    runs-on: macos-latest
+    env:
+      APP_DISPLAY_NAME: ${{ inputs.app_display_name }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Build archive
+        run: |
+          xcodebuild clean archive \
+            -project MomentGoldApp/MomentGoldApp.xcodeproj \
+            -scheme MomentGoldApp \
+            -configuration Release \
+            -archivePath build/MomentGoldApp.xcarchive \
+            -destination 'generic/platform=iOS' \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            APP_DISPLAY_NAME="$APP_DISPLAY_NAME"
+
+      - name: Package unsigned IPA
+        run: |
+          mkdir -p build/unsigned/Payload
+          cp -R build/MomentGoldApp.xcarchive/Products/Applications/MomentGoldApp.app \
+            build/unsigned/Payload/MomentGoldApp.app
+          cd build/unsigned
+          zip -qry ../../MomentGoldApp-unsigned.ipa Payload
+
+      - name: Upload IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: MomentGoldApp-unsigned
+          path: MomentGoldApp-unsigned.ipa
+          if-no-files-found: error
