@@ -1,1 +1,44 @@
 
+name: Build unsigned IPA
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+      - master
+
+jobs:
+  build:
+    runs-on: macos-14
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Build IPA
+        run: |
+          mkdir -p build
+          xcodebuild clean archive \
+            -project PhotoCaptureApp/PhotoCaptureApp.xcodeproj \
+            -scheme PhotoCaptureApp \
+            -configuration Release \
+            -archivePath build/PhotoCaptureApp.xcarchive \
+            -destination 'generic/platform=iOS' \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO
+
+      - name: Package unsigned IPA
+        run: |
+          mkdir -p build/unsigned/Payload
+          cp -R build/PhotoCaptureApp.xcarchive/Products/Applications/PhotoCaptureApp.app \
+            build/unsigned/Payload/PhotoCaptureApp.app
+          cd build/unsigned
+          zip -qry ../../PhotoCaptureApp-unsigned.ipa Payload
+
+      - name: Upload IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: PhotoCaptureApp-unsigned
+          path: PhotoCaptureApp-unsigned.ipa
+          if-no-files-found: error
